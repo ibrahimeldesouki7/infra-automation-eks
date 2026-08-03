@@ -15,7 +15,7 @@ init:
   stage: init
   before_script:
   - apk --no-cache add curl python3 py3-pip
-  - pip3 install --no-cache-dir awscli
+  - pip3 install --no-cache-dir awscli --break-system-packages
 
   - >
     export $(printf "AWS_ACCESS_KEY_ID=%S AWS_SECRET_ACCESS_KEY=%S AWS_SESSION_TOKEN=%S"
@@ -42,7 +42,7 @@ build:
   stage: build
   before_script:
   - apk --no-cache add curl python3 py3-pip
-  - pip3 install --no-cache-dir awscli
+  - pip3 install --no-cache-dir awscli --break-system-packages
 
   - >
     export $(printf "AWS_ACCESS_KEY_ID=%S AWS_SECRET_ACCESS_KEY=%S AWS_SESSION_TOKEN=%S"
@@ -68,7 +68,7 @@ deploy:
   stage: deploy
   before_script:
   - apk --no-cache add curl python3 py3-pip
-  - pip3 install --no-cache-dir awscli
+  - pip3 install --no-cache-dir awscli --break-system-packages
 
   - >
     export $(printf "AWS_ACCESS_KEY_ID=%S AWS_SECRET_ACCESS_KEY=%S AWS_SESSION_TOKEN=%S"
@@ -92,7 +92,7 @@ cleanup:
   stage: destroy
   before_script:
   - apk --no-cache add curl python3 py3-pip
-  - pip3 install --no-cache-dir awscli
+  - pip3 install --no-cache-dir awscli --break-system-packages
 
   - >
     export $(printf "AWS_ACCESS_KEY_ID=%S AWS_SECRET_ACCESS_KEY=%S AWS_SESSION_TOKEN=%S"
