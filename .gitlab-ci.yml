@@ -14,7 +14,7 @@ init:
       aud: https://gitlab.com
   stage: init
   before_script:
-  - apk --no-cache add curl python3 py3-pip awscli --break-system-packages 
+  - apk --no-cache add curl python3 py3-pip awscli 
 
   - >
     export $(printf "AWS_ACCESS_KEY_ID=%S AWS_SECRET_ACCESS_KEY=%S AWS_SESSION_TOKEN=%S"
@@ -40,7 +40,7 @@ build:
       aud: https://gitlab.com
   stage: build
   before_script:
-  - apk --no-cache add curl python3 py3-pip awscli --break-system-packages
+  - apk --no-cache add curl python3 py3-pip awscli
 
   - >
     export $(printf "AWS_ACCESS_KEY_ID=%S AWS_SECRET_ACCESS_KEY=%S AWS_SESSION_TOKEN=%S"
@@ -65,7 +65,7 @@ deploy:
       aud: https://gitlab.com
   stage: deploy
   before_script:
-  - apk --no-cache add curl python3 py3-pip awscli --break-system-packages
+  - apk --no-cache add curl python3 py3-pip awscli
 
   - >
     export $(printf "AWS_ACCESS_KEY_ID=%S AWS_SECRET_ACCESS_KEY=%S AWS_SESSION_TOKEN=%S"
@@ -88,8 +88,7 @@ cleanup:
       aud: https://gitlab.com
   stage: destroy
   before_script:
-  - apk --no-cache add curl python3 py3-pip awscli --break-system-packages
-
+  - apk --no-cache add curl python3 py3-pip awscli
   - >
     export $(printf "AWS_ACCESS_KEY_ID=%S AWS_SECRET_ACCESS_KEY=%S AWS_SESSION_TOKEN=%S"
     $(aws sts assume-role-with-web-identity
