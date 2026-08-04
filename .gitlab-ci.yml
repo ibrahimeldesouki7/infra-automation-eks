@@ -15,17 +15,19 @@ init:
       aud: https://gitlab.com
   stage: init
   before_script:
+  # install aws cli
   - apk --no-cache add curl python3 py3-pip
   - pip3 install --no-cache-dir awscli --break-system-packages
 
+  # establish connection with AWS to get access credentials
   - >
-    export $(printf "AWS_ACCESS_KEY_ID=%S AWS_SECRET_ACCESS_KEY=%S AWS_SESSION_TOKEN=%S"
+    export $(printf "AWS_ACCESS_KEY_ID=%s AWS_SECRET_ACCESS_KEY=%s AWS_SESSION_TOKEN=%s"
     $(aws sts assume-role-with-web-identity
-    --role-arn "${ROLE_ARN}"
-    --role-session-name "GitlabRunner-${CI_PROJECT_ID}-${CI_PIPELINE_ID}"
-    --web-identity-token "${GITLAB_OIDC_TOKEN}"
+    --role-arn ${ROLE_ARN}
+    --role-session-name "GitLabRunner-${CI_PROJECT_ID}-${CI_PIPELINE_ID}"
+    --web-identity-token ${GITLAB_OIDC_TOKEN}
     --duration-seconds 3600
-    --query 'Credentials.[AccessKeyId, SecretAccessKey, SessionToken]'
+    --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]'
     --output text))
   - aws sts get-caller-identity
 
@@ -42,17 +44,19 @@ build:
       aud: https://gitlab.com
   stage: build
   before_script:
+  # install aws cli
   - apk --no-cache add curl python3 py3-pip
   - pip3 install --no-cache-dir awscli --break-system-packages
 
+  # establish connection with AWS to get access credentials
   - >
-    export $(printf "AWS_ACCESS_KEY_ID=%S AWS_SECRET_ACCESS_KEY=%S AWS_SESSION_TOKEN=%S"
+    export $(printf "AWS_ACCESS_KEY_ID=%s AWS_SECRET_ACCESS_KEY=%s AWS_SESSION_TOKEN=%s"
     $(aws sts assume-role-with-web-identity
-    --role-arn "${ROLE_ARN}"
-    --role-session-name "GitlabRunner-${CI_PROJECT_ID}-${CI_PIPELINE_ID}"
-    --web-identity-token "${GITLAB_OIDC_TOKEN}"
+    --role-arn ${ROLE_ARN}
+    --role-session-name "GitLabRunner-${CI_PROJECT_ID}-${CI_PIPELINE_ID}"
+    --web-identity-token ${GITLAB_OIDC_TOKEN}
     --duration-seconds 3600
-    --query 'Credentials.[AccessKeyId, SecretAccessKey, SessionToken]'
+    --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]'
     --output text))
   - aws sts get-caller-identity
 
@@ -68,17 +72,19 @@ deploy:
       aud: https://gitlab.com
   stage: deploy
   before_script:
+  # install aws cli
   - apk --no-cache add curl python3 py3-pip
   - pip3 install --no-cache-dir awscli --break-system-packages
 
+  # establish connection with AWS to get access credentials
   - >
-    export $(printf "AWS_ACCESS_KEY_ID=%S AWS_SECRET_ACCESS_KEY=%S AWS_SESSION_TOKEN=%S"
+    export $(printf "AWS_ACCESS_KEY_ID=%s AWS_SECRET_ACCESS_KEY=%s AWS_SESSION_TOKEN=%s"
     $(aws sts assume-role-with-web-identity
-    --role-arn "${ROLE_ARN}"
-    --role-session-name "GitlabRunner-${CI_PROJECT_ID}-${CI_PIPELINE_ID}"
-    --web-identity-token "${GITLAB_OIDC_TOKEN}"
+    --role-arn ${ROLE_ARN}
+    --role-session-name "GitLabRunner-${CI_PROJECT_ID}-${CI_PIPELINE_ID}"
+    --web-identity-token ${GITLAB_OIDC_TOKEN}
     --duration-seconds 3600
-    --query 'Credentials.[AccessKeyId, SecretAccessKey, SessionToken]'
+    --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]'
     --output text))
   - aws sts get-caller-identity
 
@@ -95,17 +101,19 @@ deploy-argocd:
     name: bearengineer/awscli-kubectl:latest
     entrypoint: [""]
   before_script:
+  # install aws cli
   - apk --no-cache add curl python3 py3-pip
   - pip3 install --no-cache-dir awscli --break-system-packages
 
+  # establish connection with AWS to get access credentials
   - >
-    export $(printf "AWS_ACCESS_KEY_ID=%S AWS_SECRET_ACCESS_KEY=%S AWS_SESSION_TOKEN=%S"
+    export $(printf "AWS_ACCESS_KEY_ID=%s AWS_SECRET_ACCESS_KEY=%s AWS_SESSION_TOKEN=%s"
     $(aws sts assume-role-with-web-identity
-    --role-arn "${ROLE_ARN}"
-    --role-session-name "GitlabRunner-${CI_PROJECT_ID}-${CI_PIPELINE_ID}"
-    --web-identity-token "${GITLAB_OIDC_TOKEN}"
+    --role-arn ${ROLE_ARN}
+    --role-session-name "GitLabRunner-${CI_PROJECT_ID}-${CI_PIPELINE_ID}"
+    --web-identity-token ${GITLAB_OIDC_TOKEN}
     --duration-seconds 3600
-    --query 'Credentials.[AccessKeyId, SecretAccessKey, SessionToken]'
+    --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]'
     --output text))
   - aws sts get-caller-identity
   - aws eks update-kubeconfig --region ${TF_VAR_aws_region} --name ${TF_VAR_name}
