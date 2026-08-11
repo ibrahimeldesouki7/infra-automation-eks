@@ -104,3 +104,10 @@ resource "kubernetes_service_account" "externalsecrets-sa" {
     }
   }
 }
+
+resource "kubernetes_service_account" "vault_auth" {
+  metadata {
+    name      = "vault-auth-sa"
+    namespace = "online-boutique"
+  }
+}
