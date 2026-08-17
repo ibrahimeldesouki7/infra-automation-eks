@@ -11,6 +11,9 @@ provider "kubernetes" {
 resource "kubernetes_namespace" "online_boutique" {
     metadata {
         name = "online_boutique"
+        labels = {
+            "istio-injection" = "enabled"
+        }
     }
 }
 

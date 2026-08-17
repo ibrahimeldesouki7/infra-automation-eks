@@ -73,6 +73,13 @@ module "eks" {
       max_size     = 20
       desired_size = 4
     }
+
+    istio = {
+      instance_types = ["t3.medium"]
+      min_size     = 2
+      max_size     = 10
+      desired_size = 4
+    }
   }
 
   tags = var.tags
