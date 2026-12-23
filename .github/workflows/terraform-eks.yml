@@ -39,16 +39,12 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "1.13.5"
-      - name: Terraform format
-        run: terraform fmt -check -recursive
-      - name: Terraform init
-        run: terraform init -input=false
-      - name: Terraform validate
-        run: terraform validate
+      - run: terraform fmt -check -recursive
+      - run: terraform init -input=false
+      - run: terraform validate
       - name: Terraform plan
         if: github.event_name != 'workflow_dispatch' || inputs.operation == 'plan' || inputs.operation == 'apply'
         run: terraform plan -input=false -out=tfplan
@@ -59,32 +55,56 @@ jobs:
           name: eks-terraform-plan
           path: tfplan
           retention-days: 5
-      - name: Apply infrastructure
-        if: github.event_name == 'workflow_dispatch' && inputs.operation == 'apply'
-        environment: infrastructure
-        run: terraform apply -input=false -auto-approve tfplan
-      - name: Destroy infrastructure
-        if: github.event_name == 'workflow_dispatch' && inputs.operation == 'destroy'
-        environment: infrastructure
-        run: terraform destroy -input=false -auto-approve
+
+  apply:
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'apply'
+    needs: [terraform]
+    runs-on: ubuntu-latest
+    environment: infrastructure
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.13.5"
+      - run: terraform init -input=false
+      - run: terraform plan -input=false -out=tfplan
+      - run: terraform apply -input=false -auto-approve tfplan
+
+  destroy:
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'destroy'
+    needs: [terraform]
+    runs-on: ubuntu-latest
+    environment: infrastructure
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.13.5"
+      - run: terraform init -input=false
+      - run: terraform destroy -input=false -auto-approve
   deploy-argocd:
     if: github.event_name == 'workflow_dispatch' && inputs.operation == 'deploy-argocd'
     runs-on: ubuntu-latest
     environment: infrastructure
     steps:
       - uses: actions/checkout@v4
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
-      - name: Setup kubectl
-        uses: azure/setup-kubectl@v4
+      - uses: azure/setup-kubectl@v4
         with:
           version: "v1.30.0"
       - name: Configure EKS access
-        run: |
-          aws eks update-kubeconfig --region "$AWS_REGION" --name "$EKS_CLUSTER_NAME"
+        run: aws eks update-kubeconfig --region "$AWS_REGION" --name "$EKS_CLUSTER_NAME"
         env:
           AWS_REGION: ${{ vars.AWS_REGION }}
           EKS_CLUSTER_NAME: ${{ vars.EKS_CLUSTER_NAME || 'myapp-eks' }}
