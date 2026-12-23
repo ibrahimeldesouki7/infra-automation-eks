@@ -1,0 +1,92 @@
+name: EKS Terraform and GitOps pipeline
+on:
+  pull_request:
+    branches: ["feature/7-istio"]
+  push:
+    branches: ["feature/7-istio"]
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Infrastructure operation
+        required: true
+        default: plan
+        type: choice
+        options: [plan, apply, deploy-argocd, destroy]
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: eks-iac-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TF_VAR_user_for_admin_role: ${{ vars.TF_VAR_USER_FOR_ADMIN_ROLE }}
+  TF_VAR_user_for_dev_role: ${{ vars.TF_VAR_USER_FOR_DEV_ROLE }}
+  TF_VAR_gitops_url: ${{ vars.TF_VAR_GITOPS_URL }}
+  TF_VAR_gitops_username: ${{ vars.TF_VAR_GITOPS_USERNAME }}
+  TF_VAR_gitops_password: ${{ secrets.TF_VAR_GITOPS_PASSWORD }}
+  TF_VAR_aws_region: ${{ vars.AWS_REGION }}
+  TF_VAR_name: ${{ vars.EKS_CLUSTER_NAME || 'myapp-eks' }}
+jobs:
+  terraform:
+    if: github.event_name != 'workflow_dispatch' || inputs.operation != 'deploy-argocd'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.13.5"
+      - name: Terraform format
+        run: terraform fmt -check -recursive
+      - name: Terraform init
+        run: terraform init -input=false
+      - name: Terraform validate
+        run: terraform validate
+      - name: Terraform plan
+        if: github.event_name != 'workflow_dispatch' || inputs.operation == 'plan' || inputs.operation == 'apply'
+        run: terraform plan -input=false -out=tfplan
+      - name: Upload Terraform plan
+        if: github.event_name != 'workflow_dispatch' || inputs.operation == 'plan' || inputs.operation == 'apply'
+        uses: actions/upload-artifact@v4
+        with:
+          name: eks-terraform-plan
+          path: tfplan
+          retention-days: 5
+      - name: Apply infrastructure
+        if: github.event_name == 'workflow_dispatch' && inputs.operation == 'apply'
+        environment: infrastructure
+        run: terraform apply -input=false -auto-approve tfplan
+      - name: Destroy infrastructure
+        if: github.event_name == 'workflow_dispatch' && inputs.operation == 'destroy'
+        environment: infrastructure
+        run: terraform destroy -input=false -auto-approve
+  deploy-argocd:
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'deploy-argocd'
+    runs-on: ubuntu-latest
+    environment: infrastructure
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Configure EKS access
+        run: |
+          aws eks update-kubeconfig --region "$AWS_REGION" --name "$EKS_CLUSTER_NAME"
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          EKS_CLUSTER_NAME: ${{ vars.EKS_CLUSTER_NAME || 'myapp-eks' }}
+      - name: Apply Argo CD applications
+        run: |
+          test -f online-boutique-argo-app.yaml
+          kubectl apply -f online-boutique-argo-app.yaml
+          if [ -f platform-argo-app.yaml ]; then kubectl apply -f platform-argo-app.yaml; fi
+
