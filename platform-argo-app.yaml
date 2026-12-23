@@ -9,7 +9,7 @@ spec:
     server: https://kubernetes.default.svc
     namespace: default
   source:
-    repoURL: https://gitlab.com/twn-devsecops-bootcamp/latest/online-boutique-gitops.git
+    repoURL: https://github.com/ibrahimeldesouki7/online-boutique-gitops.git
     path: platform
     targetRevision: master
   syncPolicy:
